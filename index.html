@@ -41,12 +41,8 @@ a{text-decoration:none;color:inherit}
 .stamp-card:after{content:"";position:absolute;inset:6px;border:1px solid rgba(181,138,59,.22);pointer-events:none}
 .card-label{display:flex;justify-content:space-between;align-items:center;font-size:9px;letter-spacing:1.2px;color:var(--muted);position:relative;z-index:1}.status{font-weight:900}.got .status{color:var(--green)}.locked .status{color:#9a9186}
 .stamp-wrap{height:250px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1}
-.stamp{width:225px;height:225px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative;border:4px double currentColor;box-shadow:inset 0 0 0 5px rgba(255,255,255,.35),inset 0 0 0 7px currentColor}
-.stamp:before{content:"";position:absolute;inset:12px;border:1px solid currentColor;border-radius:50%;opacity:.6}
-.stamp .symbol{font-size:64px;line-height:1;margin-bottom:7px}.stamp .vertical{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:23px;font-weight:900;letter-spacing:5px}
-.stamp .latin{font-family:Georgia,serif;font-size:10px;letter-spacing:1.8px;margin-top:8px}.stamp .seal{position:absolute;bottom:20px;left:20px;border:1px solid currentColor;padding:3px 4px;font-size:8px}
-.nara .stamp{color:#3f633b}.todaiji .stamp{color:#922c26}.kasuga .stamp{color:#c44740}
-.locked .stamp{color:#aaa49b;filter:grayscale(1);opacity:.35}.locked .stamp .symbol:after{content:"🔒";font-size:22px;position:absolute;right:33px;bottom:37px}
+.stamp{width:225px;height:225px;object-fit:contain;display:block}
+.locked .stamp{filter:grayscale(1);opacity:.28}
 .card-name{text-align:center;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:20px;font-weight:900;position:relative;z-index:1}.card-en{text-align:center;font-family:Georgia,serif;font-size:11px;letter-spacing:1px;color:var(--muted);margin-top:3px;position:relative;z-index:1}.date{text-align:center;margin-top:11px;font-size:10px;color:#7d7468;position:relative;z-index:1}
 .result{text-align:center;min-height:27px;margin:17px 0 2px;font-weight:800;color:var(--red)}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.actions button{border:0;border-radius:10px;padding:14px;font-size:14px;font-weight:800;cursor:pointer}.primary{background:var(--navy);color:white}.secondary{background:#e9e1d5;color:var(--ink)}
@@ -103,9 +99,9 @@ a{text-decoration:none;color:inherit}
 
 <script>
 const spots={
- nara:{jp:"奈良公園",en:"NARA PARK",type:"nara",symbol:"🦌",seal:"奈良"},
- todaiji:{jp:"東大寺",en:"TODAI-JI TEMPLE",type:"todaiji",symbol:"🏯",seal:"大和"},
- kasuga:{jp:"春日大社",en:"KASUGA TAISHA SHRINE",type:"kasuga",symbol:"⛩️",seal:"春日"}
+ nara:{jp:"奈良公園",en:"NARA PARK",type:"nara",image:"stamp_narapark.png"},
+ todaiji:{jp:"東大寺",en:"TODAI-JI TEMPLE",type:"todaiji",image:"stamp_todaiji.png"},
+ kasuga:{jp:"春日大社",en:"KASUGA TAISHA SHRINE",type:"kasuga",image:"stamp_kasugataisha.png"}
 };
 let stamps=JSON.parse(localStorage.getItem("naraStampsAuto")||"[]");
 
@@ -113,11 +109,7 @@ function stampMarkup(k,got){
  const s=spots[k];
  return `<div class="stamp-card ${s.type} ${got?"got":"locked"}" style="--rot:${k==="nara"? "-.5deg":k==="todaiji"?".4deg":"-.35deg"}" onclick="showCard('${k}')">
  <div class="card-label"><span>NARA DIGITAL PASSPORT</span><span class="status">${got?"COLLECTED":"LOCKED"}</span></div>
- <div class="stamp-wrap"><div class="stamp">
-   <div class="symbol">${got?s.symbol:"?"}</div>
-   <div class="vertical">${s.jp}</div>
-   <div class="latin">${s.en}</div><div class="seal">${s.seal}</div>
- </div></div>
+ <div class="stamp-wrap"><img class="stamp" src="${got?s.image:""}" alt="${got?s.jp:"未取得"}" onerror="this.style.display='none'"></div>
  <div class="card-name">${s.jp}</div><div class="card-en">${s.en}</div>
  <div class="date">${got?"✓ 取得済み":"🔒 未取得"}</div>
  </div>`;
@@ -137,12 +129,13 @@ function addStamp(key){
  stamps.push(key);localStorage.setItem("naraStampsAuto",JSON.stringify(stamps));render();showUnlock(key);burst();
 }
 function showUnlock(key){
- const s=spots[key];const el=document.getElementById("unlockImg");
- el.removeAttribute("src");el.alt=s.jp;
- el.style.display="none";
- const div=document.createElement("div");div.id="tempStamp";div.style.cssText="width:230px;height:230px;margin:8px auto 5px;border:4px double "+(s.type==="nara"?"#3f633b":s.type==="todaiji"?"#922c26":"#c44740")+";border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:75px";
- div.textContent=s.symbol;el.replaceWith(div);
- document.getElementById("unlockName").textContent=s.jp;document.getElementById("unlockEn").textContent=s.en;
+ const s=spots[key];
+ const el=document.getElementById("unlockImg");
+ el.style.display="block";
+ el.src=s.image;
+ el.alt=s.jp;
+ document.getElementById("unlockName").textContent=s.jp;
+ document.getElementById("unlockEn").textContent=s.en;
  document.getElementById("overlay").classList.add("show");
 }
 function closeUnlock(){document.getElementById("overlay").classList.remove("show")}
