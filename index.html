@@ -57,9 +57,20 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;ba
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.actions button{border:0;border-radius:10px;padding:14px;font-size:14px;font-weight:800;cursor:pointer}.primary{background:var(--navy);color:white}.secondary{background:#e9e1d5;color:var(--ink)}
 .note{text-align:center;font-size:10px;color:#81786e;line-height:1.6;margin-top:15px}
 .overlay{position:fixed;inset:0;background:rgba(15,27,36,.75);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:.25s;z-index:10}.overlay.show{opacity:1;pointer-events:auto}
-.modal{width:min(460px,100%);background:var(--paper2);border-radius:16px;padding:27px 22px;text-align:center;box-shadow:0 25px 80px rgba(0,0,0,.35);transform:scale(.88);transition:.35s}.overlay.show .modal{transform:scale(1)}
+ .modal{width:min(460px,100%);background:var(--paper2);border-radius:16px;padding:27px 22px;text-align:center;box-shadow:0 25px 80px rgba(0,0,0,.35);transform:scale(.88);transition:.35s;position:relative;overflow:hidden}.overlay.show .modal{transform:scale(1)}
+.modal:before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent 0 72%,rgba(181,138,59,.18) 78%,transparent 84%);animation:spin 5s linear infinite;pointer-events:none}
+.modal>*{position:relative;z-index:1}
+.unlock-stamp{animation:stampIn .75s cubic-bezier(.18,.89,.32,1.28) both}
+.overlay.show .spark{animation:sparkIn .6s ease-out both}
+.overlay.show .label{animation:fadeUp .45s .08s both}
+@keyframes stampIn{0%{opacity:0;transform:scale(1.55) rotate(-8deg);filter:blur(5px) saturate(.5)}55%{opacity:1;transform:scale(.92) rotate(3deg);filter:blur(0) saturate(1.25)}75%{transform:scale(1.05) rotate(-1deg)}100%{opacity:1;transform:scale(1) rotate(0);filter:none}}
+@keyframes sparkIn{0%{opacity:0;transform:scale(.4)}70%{opacity:1;transform:scale(1.2)}100%{transform:scale(1)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
 .modal .spark{font-size:25px;color:var(--gold);letter-spacing:8px}.modal .label{font-size:11px;letter-spacing:4px;color:#766b5b;font-weight:900}.unlock-stamp{width:230px;height:230px;margin:8px auto 5px;object-fit:contain}.modal h3{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:27px;margin:0}.modal p{margin:5px 0;color:var(--muted);font-family:Georgia,serif}.modal .chip{display:inline-block;margin-top:12px;background:#e6eee5;color:var(--green);border-radius:99px;padding:7px 13px;font-size:12px;font-weight:900}
 @media(max-width:850px){.shell{grid-template-columns:1fr}.side{display:none}.main{padding:22px 16px 30px}.hero h1{font-size:31px;letter-spacing:4px}.hero:before,.hero:after{width:12%}.summary{grid-template-columns:1fr;text-align:center}.collection{grid-template-columns:1fr}.stamp-card{transform:none}.stamp-wrap{height:230px}.actions{grid-template-columns:1fr}}
+.confetti{position:absolute;z-index:2;font-style:normal;font-size:18px;color:var(--gold);animation:confettiFall 1.25s ease-out both;pointer-events:none}@keyframes confettiFall{0%{opacity:0;transform:translate(0,0) scale(.4) rotate(0)}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.15) rotate(240deg)}}
 </style>
 </head>
 <body>
@@ -85,11 +96,10 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;ba
 </section>
 
 <section class="gps-panel">
-  <div class="gps-title">📍 現在地からスタンプを取得</div>
-  <div class="gps-desc">位置情報を許可して「スタンプを探す」を押してください。<br>対象スポットの取得エリア内にいると自動でスタンプを獲得します。</div>
-  <button class="gps-btn" id="gpsBtn" onclick="checkLocation()">📍 スタンプを探す</button>
-  <div class="gps-status" id="gpsStatus">GPSチェックはこの端末上で行われます。</div>
-  <div class="location-detail" id="locationDetail"></div>
+  <div class="gps-title">📷 QRコードからスタンプを取得</div>
+  <div class="gps-desc">観光スポットに設置されたQRコードを読み取ると、<br>その場所のスタンプをコレクションできます。</div>
+  <div class="gps-status ok" id="qrStatus">QRスタンプ受付中</div>
+  <div class="location-detail">例：東大寺のQR → ?stamp=todaiji</div>
 </section>
 
 <div class="collection-head"><h2>My Stamp Collection</h2><span>あなたの奈良の思い出</span></div>
@@ -189,9 +199,30 @@ function addStamp(key){
   stamps.push(key);
   saveStamps();
   render();
+  playStampSound();
   showUnlock(key);
-  if(navigator.vibrate)navigator.vibrate([35,30,35]);
+  if(navigator.vibrate)navigator.vibrate([35,30,70,25,110]);
   return true;
+}
+
+function playStampSound(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    const ctx=new AC();
+    const now=ctx.currentTime;
+    const osc=ctx.createOscillator();
+    const gain=ctx.createGain();
+    osc.type="sine";
+    osc.frequency.setValueAtTime(150,now);
+    osc.frequency.exponentialRampToValueAtTime(72,now+.12);
+    gain.gain.setValueAtTime(.0001,now);
+    gain.gain.exponentialRampToValueAtTime(.22,now+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+.22);
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.start(now);osc.stop(now+.23);
+    setTimeout(()=>ctx.close(),350);
+  }catch(e){}
 }
 
 function showUnlock(key){
@@ -203,6 +234,22 @@ function showUnlock(key){
   document.getElementById("unlockName").textContent=s.jp;
   document.getElementById("unlockEn").textContent=s.en;
   document.getElementById("overlay").classList.add("show");
+  makeConfetti();
+}
+function makeConfetti(){
+  const overlay=document.getElementById("overlay");
+  overlay.querySelectorAll(".confetti").forEach(x=>x.remove());
+  for(let i=0;i<26;i++){
+    const c=document.createElement("i");
+    c.className="confetti";
+    c.textContent=["✦","✧","•","🦌"][i%4];
+    c.style.left=(5+Math.random()*90)+"%";
+    c.style.top=(18+Math.random()*18)+"%";
+    c.style.setProperty("--dx",(Math.random()*160-80)+"px");
+    c.style.setProperty("--dy",(80+Math.random()*220)+"px");
+    c.style.animationDelay=(Math.random()*.25)+"s";
+    overlay.appendChild(c);
+  }
 }
 function closeUnlock(){document.getElementById("overlay").classList.remove("show")}
 
@@ -237,87 +284,15 @@ function haversine(lat1,lon1,lat2,lon2){
   return 2*R*Math.asin(Math.sqrt(a));
 }
 
-function checkLocation(){
-  const btn=document.getElementById("gpsBtn");
-  if(!("geolocation" in navigator)){
-    setGpsStatus("この端末・ブラウザでは位置情報を利用できません。","error");
-    return;
-  }
-
-  btn.disabled=true;
-  btn.textContent="📍 現在地を確認中…";
-  setGpsStatus("位置情報を取得しています…");
-  document.getElementById("locationDetail").textContent="";
-
-  navigator.geolocation.getCurrentPosition(
-    onLocationSuccess,
-    onLocationError,
-    {
-      enableHighAccuracy:true,
-      timeout:15000,
-      maximumAge:0
-    }
-  );
-}
-
-function onLocationSuccess(position){
-  const {latitude,longitude,accuracy}=position.coords;
-  const btn=document.getElementById("gpsBtn");
-  const detail=document.getElementById("locationDetail");
-  const candidates=[];
-
-  Object.entries(spots).forEach(([key,s])=>{
-    const distance=haversine(latitude,longitude,s.lat,s.lon);
-    candidates.push({key,distance,spot:s});
-  });
-  candidates.sort((a,b)=>a.distance-b.distance);
-
-  const nearest=candidates[0];
-  detail.textContent=`現在地の精度：約${Math.round(accuracy)}m ／ 最寄り：${nearest.spot.jp}まで約${Math.round(nearest.distance)}m`;
-
-  // GPSの精度が極端に悪い場合は誤取得を防ぐ
-  if(accuracy>250){
-    setGpsStatus("位置情報の精度が低いため、スタンプ判定を保留しました。もう一度お試しください。","error");
-    resetGpsButton();
-    return;
-  }
-
-  const inside=candidates.filter(x=>x.distance<=x.spot.radius && !stamps.includes(x.key));
-
-  if(inside.length){
-    // 同時に複数スポットの範囲に入った場合でも、一度に1個だけ取得
-    const target=inside[0];
-    addStamp(target.key);
-    setGpsStatus(`🎉 ${target.spot.jp} のスタンプを獲得しました！`,"ok");
-  }else{
-    const already=candidates.find(x=>x.distance<=x.spot.radius && stamps.includes(x.key));
-    if(already){
-      setGpsStatus(`✓ ${already.spot.jp} はすでにコレクション済みです。`,"ok");
-    }else{
-      const m=Math.round(nearest.distance);
-      setGpsStatus(`まだ取得エリア外です。最寄りの${nearest.spot.jp}まで約${m}mです。`);
-    }
-  }
-  resetGpsButton();
-}
-
-function onLocationError(error){
-  let message="位置情報を取得できませんでした。";
-  if(error.code===1)message="位置情報の利用が許可されていません。ブラウザの設定を確認してください。";
-  if(error.code===2)message="現在地を取得できませんでした。屋外でもう一度お試しください。";
-  if(error.code===3)message="位置情報の取得がタイムアウトしました。もう一度お試しください。";
-  setGpsStatus(message,"error");
-  document.getElementById("locationDetail").textContent="";
-  resetGpsButton();
-}
-
-function resetGpsButton(){
-  const btn=document.getElementById("gpsBtn");
-  btn.disabled=false;
-  btn.textContent="📍 スタンプを探す";
-}
+function checkLocation(){ /* QR版ではGPSを使用しません */ }
 
 render();
+
+// QR版：URLの ?stamp=nara / todaiji / kasuga を受け取ってスタンプを獲得
+const qrStamp=new URLSearchParams(location.search).get("stamp");
+if(qrStamp && spots[qrStamp]){
+  setTimeout(()=>addStamp(qrStamp),250);
+}
 </script>
 </body>
 </html>
