@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#142b3d">
+<meta name="description" content="奈良を巡って、GPSでデジタルスタンプを集めるNara Digital Passport">
 <title>奈良デジタルパスポート | Nara Digital Passport</title>
 <style>
 :root{
@@ -13,8 +14,7 @@
 }
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);background:var(--paper);min-height:100vh}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;background-image:radial-gradient(#8b7355 0.6px,transparent .6px);background-size:9px 9px}
-a{text-decoration:none;color:inherit}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;background-image:radial-gradient(#8b7355 .6px,transparent .6px);background-size:9px 9px}
 .shell{max-width:1180px;margin:auto;display:grid;grid-template-columns:220px 1fr;min-height:100vh}
 .side{background:var(--navy);color:#f7f0e4;padding:26px 18px;position:relative;overflow:hidden}
 .side:after{content:"鹿";position:absolute;right:-20px;bottom:-30px;font-size:170px;color:rgba(210,170,80,.10);transform:rotate(-8deg)}
@@ -34,6 +34,14 @@ a{text-decoration:none;color:inherit}
 .summary .label{font-weight:800;font-size:14px}.count{font-family:Georgia,serif;font-size:48px;color:var(--red);font-weight:700;white-space:nowrap}.count small{font-size:18px;color:var(--ink)}
 .bar{height:8px;background:#e4dbcc;border-radius:99px;margin-top:6px;overflow:hidden}.bar-in{height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--red));transition:width .8s}
 .message{font-size:13px;line-height:1.6}.message strong{font-size:15px}
+.gps-panel{margin-top:18px;background:var(--paper2);border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:0 5px 20px rgba(70,50,30,.07);text-align:center}
+.gps-title{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:19px;font-weight:900}
+.gps-desc{font-size:12px;color:var(--muted);margin:5px 0 13px;line-height:1.6}
+.gps-btn{border:0;border-radius:11px;background:var(--navy);color:#fff;padding:14px 22px;font-size:14px;font-weight:800;cursor:pointer;min-width:230px}
+.gps-btn:disabled{opacity:.55;cursor:wait}
+.gps-status{margin-top:11px;min-height:22px;font-size:12px;color:var(--muted)}
+.gps-status.ok{color:var(--green);font-weight:800}.gps-status.error{color:var(--red);font-weight:800}
+.location-detail{font-size:10px;color:#81786e;margin-top:5px}
 .collection-head{display:flex;align-items:end;justify-content:space-between;margin:30px 2px 13px}.collection-head h2{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;margin:0;font-size:24px}.collection-head span{font-size:11px;color:var(--muted)}
 .collection{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 .stamp-card{position:relative;background:var(--paper2);border:1px solid var(--line);border-radius:8px;padding:14px 14px 17px;box-shadow:0 8px 20px rgba(65,45,25,.09);transform:rotate(var(--rot));transition:transform .25s,box-shadow .25s;overflow:hidden}
@@ -43,6 +51,7 @@ a{text-decoration:none;color:inherit}
 .stamp-wrap{height:250px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1}
 .stamp{width:225px;height:225px;object-fit:contain;display:block}
 .locked .stamp{filter:grayscale(1);opacity:.28}
+.lock-placeholder{width:205px;height:205px;border:2px dashed #c8bda9;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-size:50px;color:#c0b4a2}
 .card-name{text-align:center;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:20px;font-weight:900;position:relative;z-index:1}.card-en{text-align:center;font-family:Georgia,serif;font-size:11px;letter-spacing:1px;color:var(--muted);margin-top:3px;position:relative;z-index:1}.date{text-align:center;margin-top:11px;font-size:10px;color:#7d7468;position:relative;z-index:1}
 .result{text-align:center;min-height:27px;margin:17px 0 2px;font-weight:800;color:var(--red)}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.actions button{border:0;border-radius:10px;padding:14px;font-size:14px;font-weight:800;cursor:pointer}.primary{background:var(--navy);color:white}.secondary{background:#e9e1d5;color:var(--ink)}
@@ -75,15 +84,22 @@ a{text-decoration:none;color:inherit}
   <div class="message" id="message">まだ旅は始まったばかり。<br><strong>最初のスタンプを集めよう。</strong></div>
 </section>
 
+<section class="gps-panel">
+  <div class="gps-title">📍 現在地からスタンプを取得</div>
+  <div class="gps-desc">位置情報を許可して「スタンプを探す」を押してください。<br>対象スポットの取得エリア内にいると自動でスタンプを獲得します。</div>
+  <button class="gps-btn" id="gpsBtn" onclick="checkLocation()">📍 スタンプを探す</button>
+  <div class="gps-status" id="gpsStatus">GPSチェックはこの端末上で行われます。</div>
+  <div class="location-detail" id="locationDetail"></div>
+</section>
+
 <div class="collection-head"><h2>My Stamp Collection</h2><span>あなたの奈良の思い出</span></div>
 <div class="collection" id="list"></div>
 <div class="result" id="result"></div>
 
 <div class="actions">
-  <button class="primary" onclick="showHow()">📱 QRからスタンプを集める</button>
   <button class="secondary" onclick="resetStamps()">コレクションをリセット</button>
 </div>
-<div class="note">Prototype mode · スタンプはこの端末に保存されます · アカウント登録不要</div>
+<div class="note">GPS Prototype · スタンプはこの端末のブラウザに保存されます · アカウント登録不要</div>
 </main>
 </div>
 
@@ -98,53 +114,210 @@ a{text-decoration:none;color:inherit}
 </div>
 
 <script>
+/*
+  Nara Passport GPS Prototype
+  - スタンプ取得履歴は localStorage に保存
+  - GPS判定は端末側で行う
+  - 施設名・緯度経度・半径は spots で変更可能
+*/
 const spots={
- nara:{jp:"奈良公園",en:"NARA PARK",type:"nara",image:"stamp_narapark.png"},
- todaiji:{jp:"東大寺",en:"TODAI-JI TEMPLE",type:"todaiji",image:"stamp_todaiji.png"},
- kasuga:{jp:"春日大社",en:"KASUGA TAISHA SHRINE",type:"kasuga",image:"stamp_kasugataisha.png"}
+  nara:{
+    jp:"奈良公園",en:"NARA PARK",type:"nara",
+    image:"stamp_narapark.png",
+    lat:34.6851,lon:135.8430,radius:300
+  },
+  todaiji:{
+    jp:"東大寺",en:"TODAI-JI TEMPLE",type:"todaiji",
+    image:"stamp_todaiji.png",
+    lat:34.6889,lon:135.8398,radius:150
+  },
+  kasuga:{
+    jp:"春日大社",en:"KASUGA TAISHA SHRINE",type:"kasuga",
+    image:"stamp_kasugataisha.png",
+    lat:34.6813,lon:135.8481,radius:150
+  }
 };
-let stamps=JSON.parse(localStorage.getItem("naraStampsAuto")||"[]");
+
+const STORAGE_KEY="naraStampsGPS";
+let stamps=loadStamps();
+
+function loadStamps(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+    return Array.isArray(saved)?saved.filter(k=>spots[k]):[];
+  }catch(e){return [];}
+}
+function saveStamps(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(stamps));
+}
 
 function stampMarkup(k,got){
- const s=spots[k];
- return `<div class="stamp-card ${s.type} ${got?"got":"locked"}" style="--rot:${k==="nara"? "-.5deg":k==="todaiji"?".4deg":"-.35deg"}" onclick="showCard('${k}')">
- <div class="card-label"><span>NARA DIGITAL PASSPORT</span><span class="status">${got?"COLLECTED":"LOCKED"}</span></div>
- <div class="stamp-wrap"><img class="stamp" src="${got?s.image:""}" alt="${got?s.jp:"未取得"}" onerror="this.style.display='none'"></div>
- <div class="card-name">${s.jp}</div><div class="card-en">${s.en}</div>
- <div class="date">${got?"✓ 取得済み":"🔒 未取得"}</div>
- </div>`;
+  const s=spots[k];
+  return `<div class="stamp-card ${s.type} ${got?"got":"locked"}" style="--rot:${k==="nara"?"-.5deg":k==="todaiji"?".4deg":"-.35deg"}" onclick="showCard('${k}')">
+    <div class="card-label"><span>NARA DIGITAL PASSPORT</span><span class="status">${got?"COLLECTED":"LOCKED"}</span></div>
+    <div class="stamp-wrap">
+      ${got
+        ? `<img class="stamp" src="${s.image}" alt="${s.jp}" onerror="this.style.display='none'">`
+        : `<div class="lock-placeholder">?</div>`
+      }
+    </div>
+    <div class="card-name">${got?s.jp:"？？？"}</div>
+    <div class="card-en">${got?s.en:"UNDISCOVERED"}</div>
+    <div class="date">${got?"✓ 取得済み":"🔒 未取得"}</div>
+  </div>`;
 }
+
 function render(){
- const keys=Object.keys(spots),count=stamps.length;
- document.getElementById("count").textContent=count;
- document.getElementById("barIn").style.width=(count/keys.length*100)+"%";
- document.getElementById("list").innerHTML=keys.map(k=>stampMarkup(k,stamps.includes(k))).join("");
- const left=keys.length-count;
- document.getElementById("message").innerHTML=count===keys.length?"<strong>すべてのスタンプを集めました！</strong><br>🏆 NARA MASTER":"<span>"+(count?"いいペースです。":"まだ旅は始まったばかり。")+"</span><br><strong>"+(count===0?"最初のスタンプを集めよう。":"あと "+left+" 個でコンプリート！")+"</strong>";
- document.getElementById("result").textContent=count===keys.length?"🏆 NARA MASTER — Collection Complete!":"";
+  const keys=Object.keys(spots),count=stamps.length;
+  document.getElementById("count").textContent=count;
+  document.getElementById("barIn").style.width=(count/keys.length*100)+"%";
+  document.getElementById("list").innerHTML=keys.map(k=>stampMarkup(k,stamps.includes(k))).join("");
+
+  const left=keys.length-count;
+  document.getElementById("message").innerHTML=
+    count===keys.length
+      ? "<strong>すべてのスタンプを集めました！</strong><br>🏆 NARA MASTER"
+      : "<span>"+(count?"いいペースです。":"まだ旅は始まったばかり。")+"</span><br><strong>"+(count===0?"最初のスタンプを集めよう。":"あと "+left+" 個でコンプリート！")+"</strong>";
+
+  document.getElementById("result").textContent=
+    count===keys.length?"🏆 NARA MASTER — Collection Complete!":"";
 }
+
 function addStamp(key){
- if(!spots[key])return;
- if(stamps.includes(key)){document.getElementById("result").textContent="ℹ️ "+spots[key].jp+" はすでにコレクション済みです。";return}
- stamps.push(key);localStorage.setItem("naraStampsAuto",JSON.stringify(stamps));render();showUnlock(key);burst();
+  if(!spots[key])return false;
+  if(stamps.includes(key))return false;
+  stamps.push(key);
+  saveStamps();
+  render();
+  showUnlock(key);
+  if(navigator.vibrate)navigator.vibrate([35,30,35]);
+  return true;
 }
+
 function showUnlock(key){
- const s=spots[key];
- const el=document.getElementById("unlockImg");
- el.style.display="block";
- el.src=s.image;
- el.alt=s.jp;
- document.getElementById("unlockName").textContent=s.jp;
- document.getElementById("unlockEn").textContent=s.en;
- document.getElementById("overlay").classList.add("show");
+  const s=spots[key];
+  const el=document.getElementById("unlockImg");
+  el.style.display="block";
+  el.src=s.image;
+  el.alt=s.jp;
+  document.getElementById("unlockName").textContent=s.jp;
+  document.getElementById("unlockEn").textContent=s.en;
+  document.getElementById("overlay").classList.add("show");
 }
 function closeUnlock(){document.getElementById("overlay").classList.remove("show")}
-function showCard(k){if(stamps.includes(k))document.getElementById("result").textContent="✦ "+spots[k].jp+" — "+spots[k].en+" ✓"}
-function showHow(){alert("観光スポットに設置されたQRコードを読み取ると、その場所のスタンプが自動でコレクションに追加されます。\\n\\n例：東大寺 → QRを読む → 東大寺スタンプ獲得！")}
-function resetStamps(){if(confirm("コレクションを最初からやり直しますか？")){stamps=[];localStorage.removeItem("naraStampsAuto");render()}}
-function burst(){/* 軽い取得演出 */ if(navigator.vibrate) navigator.vibrate(35)}
+
+function showCard(k){
+  if(stamps.includes(k)){
+    document.getElementById("result").textContent="✦ "+spots[k].jp+" — "+spots[k].en+" ✓";
+  }
+}
+
+function resetStamps(){
+  if(confirm("コレクションを最初からやり直しますか？")){
+    stamps=[];
+    localStorage.removeItem(STORAGE_KEY);
+    render();
+    setGpsStatus("コレクションをリセットしました。","ok");
+  }
+}
+
+function setGpsStatus(text,type=""){
+  const el=document.getElementById("gpsStatus");
+  el.textContent=text;
+  el.className="gps-status "+type;
+}
+
+function haversine(lat1,lon1,lat2,lon2){
+  const R=6371000;
+  const rad=Math.PI/180;
+  const dLat=(lat2-lat1)*rad;
+  const dLon=(lon2-lon1)*rad;
+  const a=Math.sin(dLat/2)**2+
+          Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+
+function checkLocation(){
+  const btn=document.getElementById("gpsBtn");
+  if(!("geolocation" in navigator)){
+    setGpsStatus("この端末・ブラウザでは位置情報を利用できません。","error");
+    return;
+  }
+
+  btn.disabled=true;
+  btn.textContent="📍 現在地を確認中…";
+  setGpsStatus("位置情報を取得しています…");
+  document.getElementById("locationDetail").textContent="";
+
+  navigator.geolocation.getCurrentPosition(
+    onLocationSuccess,
+    onLocationError,
+    {
+      enableHighAccuracy:true,
+      timeout:15000,
+      maximumAge:0
+    }
+  );
+}
+
+function onLocationSuccess(position){
+  const {latitude,longitude,accuracy}=position.coords;
+  const btn=document.getElementById("gpsBtn");
+  const detail=document.getElementById("locationDetail");
+  const candidates=[];
+
+  Object.entries(spots).forEach(([key,s])=>{
+    const distance=haversine(latitude,longitude,s.lat,s.lon);
+    candidates.push({key,distance,spot:s});
+  });
+  candidates.sort((a,b)=>a.distance-b.distance);
+
+  const nearest=candidates[0];
+  detail.textContent=`現在地の精度：約${Math.round(accuracy)}m ／ 最寄り：${nearest.spot.jp}まで約${Math.round(nearest.distance)}m`;
+
+  // GPSの精度が極端に悪い場合は誤取得を防ぐ
+  if(accuracy>250){
+    setGpsStatus("位置情報の精度が低いため、スタンプ判定を保留しました。もう一度お試しください。","error");
+    resetGpsButton();
+    return;
+  }
+
+  const inside=candidates.filter(x=>x.distance<=x.spot.radius && !stamps.includes(x.key));
+
+  if(inside.length){
+    // 同時に複数スポットの範囲に入った場合でも、一度に1個だけ取得
+    const target=inside[0];
+    addStamp(target.key);
+    setGpsStatus(`🎉 ${target.spot.jp} のスタンプを獲得しました！`,"ok");
+  }else{
+    const already=candidates.find(x=>x.distance<=x.spot.radius && stamps.includes(x.key));
+    if(already){
+      setGpsStatus(`✓ ${already.spot.jp} はすでにコレクション済みです。`,"ok");
+    }else{
+      const m=Math.round(nearest.distance);
+      setGpsStatus(`まだ取得エリア外です。最寄りの${nearest.spot.jp}まで約${m}mです。`);
+    }
+  }
+  resetGpsButton();
+}
+
+function onLocationError(error){
+  let message="位置情報を取得できませんでした。";
+  if(error.code===1)message="位置情報の利用が許可されていません。ブラウザの設定を確認してください。";
+  if(error.code===2)message="現在地を取得できませんでした。屋外でもう一度お試しください。";
+  if(error.code===3)message="位置情報の取得がタイムアウトしました。もう一度お試しください。";
+  setGpsStatus(message,"error");
+  document.getElementById("locationDetail").textContent="";
+  resetGpsButton();
+}
+
+function resetGpsButton(){
+  const btn=document.getElementById("gpsBtn");
+  btn.disabled=false;
+  btn.textContent="📍 スタンプを探す";
+}
+
 render();
-const p=new URLSearchParams(location.search).get("stamp");if(p)addStamp(p);
 </script>
 </body>
 </html>
